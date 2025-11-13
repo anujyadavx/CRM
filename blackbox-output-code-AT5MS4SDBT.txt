@@ -1,0 +1,10 @@
+import { LeadTable } from '../components/LeadTable';
+
+export const Leads = () => {
+  return (
+    <div className="p-4">
+      <h1>Leads</h1>
+      <LeadTable />
+    </div>
+  );
+};

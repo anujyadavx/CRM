@@ -1,0 +1,30 @@
+import express from 'express';
+import { createServer } from 'http';
+import { Server } from 'socket.io';
+import cors from 'cors';
+import { PrismaClient } from '@prisma/client';
+import redisAdapter from 'socket.io-redis';
+
+const app = express();
+const server = createServer(app);
+const io = new Server(server, { cors: { origin: '*' } });
+const prisma = new PrismaClient();
+
+if (process.env.REDIS_URL) {
+  io.adapter(redisAdapter(process.env.REDIS_URL));
+}
+
+app.use(cors());
+app.use(express.json());
+
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/leads', require('./routes/leads'));
+app.use('/api/calls', require('./routes/calls'));
+
+io.on('connection', (socket) => {
+  socket.on('call-started', (data) => io.emit('call-update', data));
+});
+
+app.get('/health', (req, res) => res.status(200).send('OK'));
+
+server.listen(3001, () => console.log('Backend on 3001'));

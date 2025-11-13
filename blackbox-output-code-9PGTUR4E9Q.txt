@@ -1,0 +1,34 @@
+import { useState } from 'react';
+import { io } from 'socket.io-client';
+
+const socket = io(process.env.REACT_APP_BACKEND_URL || 'http://localhost:3001');
+
+export const CallButton = ({ leadId }: { leadId: string }) => {
+  const [isCalling, setIsCalling] = useState(false);
+
+  const handleCall = async () => {
+    setIsCalling(true);
+    if (process.env.REACT_APP_MOCK_TELEPHONY === 'true') {
+      socket.emit('call-started', { leadId, mock: true });
+      setTimeout(() => {
+        socket.emit('call-ended', { leadId, summary: 'Mock summary: Lead interested.' });
+        setIsCalling(false);
+      }, 5000);
+    } else {
+      const response = await fetch('/api/calls/initiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ leadId }),
+      });
+      const { token } = await response.json();
+      // WebRTC: Create RTCPeerConnection, handle ICE candidates, etc.
+      // Twilio fallback: Use Twilio.Device for PSTN/WebRTC hybrid
+    }
+  };
+
+  return (
+    <button onClick={handleCall} className="bg-blue-500 text-white px-4 py-2 rounded" disabled={isCalling}>
+      {isCalling ? 'Calling...' : 'Call Lead'}
+    </button>
+  );
+};

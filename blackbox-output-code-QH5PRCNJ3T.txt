@@ -1,0 +1,18 @@
+import { useEffect, useState } from 'react';
+
+export const Dashboard = () => {
+  const [stats, setStats] = useState({ totalCalls: 0, conversions: 0 });
+
+  useEffect(() => {
+    fetch('/api/dashboard/stats').then(res => res.json()).then(setStats);
+  }, []);
+
+  return (
+    <div className="p-4">
+      <h1>Team Dashboard</h1>
+      <p>Total Calls: {stats.totalCalls}</p>
+      <p>Conversions: {stats.conversions}</p>
+      {/* Integrate Chart.js for visuals */}
+    </div>
+  );
+};

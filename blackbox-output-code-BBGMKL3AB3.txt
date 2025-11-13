@@ -1,0 +1,12 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: calling-crm-backend }
+spec:
+  replicas: 2
+  template:
+    spec:
+      containers:
+      - name: backend
+        image: your-registry/calling-crm-backend:latest
+        ports: [{ containerPort: 3001 }]
+        envFrom: [{ configMapRef: { name: crm-config } }, { secretRef: { name: crm-secrets } }]

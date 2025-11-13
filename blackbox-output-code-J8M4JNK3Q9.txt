@@ -1,0 +1,8 @@
+import express from 'express';
+import { initiateCall, handleTwilioWebhook } from '../controllers/calls';
+
+const router = express.Router();
+router.post('/initiate', initiateCall);
+router.post('/twilio/webhook', handleTwilioWebhook);
+
+export default router;

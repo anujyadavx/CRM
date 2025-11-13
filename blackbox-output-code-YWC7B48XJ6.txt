@@ -1,0 +1,39 @@
+import { Request, Response } from 'express';
+import twilio from 'twilio';
+import { OpenAI } from 'openai';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+const twilioClient = twilio(process.env.TWILIO_SID!, process.env.TWILIO_AUTH_TOKEN!);
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+export const initiateCall = async (req: Request, res: Response) => {
+  const { leadId } = req.body;
+  if (process.env.MOCK_TELEPHONY === 'true') {
+    res.json({ token: 'mock-token', status: 'initiated' });
+  } else {
+    const call = await twilioClient.calls.create({
+      to: '+1234567890', // Lead phone
+      from: process.env.TWILIO_NUMBER,
+      url: `${process.env.BACKEND_URL}/twilio/webhook`,
+      record: true,
+    });
+    res.json({ callSid: call.sid });
+  }
+};
+
+export const handleTwilioWebhook = async (req: Request, res: Response) => {
+  const { CallSid, RecordingUrl } = req.body;
+  await prisma.call.create({ data: { leadId: req.body.leadId, sid: CallSid } });
+  if (process.env.MOCK_TRANSCRIBE !== 'true') {
+    const transcription = await twilioClient.recordings(CallSid).fetch();
+  }
+  if (process.env.ENABLE_AI_SUMMARIES === 'true') {
+    const summary = await openai.chat.completions.create({
+      model: 'gpt-4',
+      messages: [{ role: 'user', content: `Summarize: ${transcription}` }],
+    });
+    await prisma.call.update({ where: { sid: CallSid }, data: { summary: summary.choices[0].message.content } });
+  }
+  res.sendStatus(200);
+};
